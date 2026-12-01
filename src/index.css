@@ -1,0 +1,159 @@
+﻿:root {
+  --bg-page: #ffffff;
+  --bg-soft: #f8f7f5;
+  --text-dark: #18181b;
+  --text-muted: #71717a;
+  --border-light: #e4e4e7;
+  --accent-dark: #18181b;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  background-color: var(--bg-page);
+  color: var(--text-dark);
+  font-family: "Plus Jakarta Sans", sans-serif;
+  margin: 0;
+  -webkit-font-smoothing: antialiased;
+}
+
+.serif-title {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.brand-logo {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-weight: 700;
+  font-size: 1.55rem;
+  letter-spacing: 0.14em;
+  line-height: 1;
+  color: var(--text-dark);
+}
+
+.brand-sub {
+  font-size: 0.55rem;
+  letter-spacing: 0.24em;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  display: block;
+  margin-top: 2px;
+}
+
+.editorial-navbar {
+  background: #ffffff;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.editorial-navbar .nav-link {
+  color: var(--text-dark) !important;
+  font-size: 0.88rem;
+  font-weight: 500;
+  padding: 0.4rem 0.9rem !important;
+}
+
+.editorial-navbar .nav-link:hover {
+  color: #000000 !important;
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+
+.hero-banner {
+  position: relative;
+  min-height: 480px;
+  display: flex;
+  align-items: center;
+  background-color: #eceae6;
+  background-image:
+    linear-gradient(90deg, rgba(247, 245, 242, 0.94) 0%, rgba(247, 245, 242, 0.78) 42%, rgba(247, 245, 242, 0.15) 100%),
+    url("https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=1600&q=80");
+  background-size: cover;
+  background-position: center right;
+}
+
+.hero-eyebrow {
+  font-size: 0.72rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.hero-title {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: clamp(2.8rem, 5vw, 4.3rem);
+  line-height: 1.04;
+  color: var(--text-dark);
+  font-weight: 700;
+}
+
+.btn-editorial {
+  background-color: #18181b;
+  color: #ffffff;
+  border: 1px solid #18181b;
+  border-radius: 0;
+  padding: 0.75rem 1.5rem;
+  font-size: 0.86rem;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  transition: all 0.2s ease;
+}
+
+.btn-editorial:hover,
+.btn-editorial:focus {
+  background-color: #3f3f46;
+  border-color: #3f3f46;
+  color: #ffffff;
+}
+
+.category-tile {
+  position: relative;
+  height: 240px;
+  overflow: hidden;
+  cursor: pointer;
+  border: 1px solid var(--border-light);
+  background-size: cover;
+  background-position: center;
+  display: flex;
+  align-items: flex-end;
+  padding: 1.25rem;
+  transition: transform 0.25s ease;
+}
+
+.category-tile::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 35%, rgba(0, 0, 0, 0.62) 100%);
+}
+
+.category-tile:hover {
+  transform: translateY(-3px);
+}
+
+.category-tile-content {
+  position: relative;
+  z-index: 1;
+  color: #ffffff;
+}
+
+.product-card {
+  border: 1px solid var(--border-light);
+  border-radius: 0;
+  background: #ffffff;
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.product-card:hover {
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.06);
+  transform: translateY(-2px);
+}
+
+.surface-card {
+  background: #ffffff;
+  border: 1px solid var(--border-light);
+  border-radius: 4px;
+}
