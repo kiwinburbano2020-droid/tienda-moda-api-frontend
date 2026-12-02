@@ -54,9 +54,14 @@ export default function AppNavbar({ cartCount = 0, onSelectCategory }) {
               Accesorios
             </Nav.Link>
             {user?.role === 'admin' && (
-              <Nav.Link as={Link} to="/admin/products" className="fw-semibold">
-                Admin
-              </Nav.Link>
+              <>
+                <Nav.Link as={Link} to="/admin/products" className="fw-semibold">
+                  Admin
+                </Nav.Link>
+                <Nav.Link as={Link} to="/admin/users" className="fw-semibold">
+                  Usuarios
+                </Nav.Link>
+              </>
             )}
           </Nav>
 
@@ -80,7 +85,10 @@ export default function AppNavbar({ cartCount = 0, onSelectCategory }) {
                   <Dropdown.Item as={Link} to="/profile">Mi Perfil / Foto</Dropdown.Item>
                   <Dropdown.Item as={Link} to="/orders">Mis Órdenes</Dropdown.Item>
                   {user.role === 'admin' && (
-                    <Dropdown.Item as={Link} to="/admin/products">Gestionar Productos</Dropdown.Item>
+                    <>
+                      <Dropdown.Item as={Link} to="/admin/products">Gestionar Productos</Dropdown.Item>
+                      <Dropdown.Item as={Link} to="/admin/users">Gestionar Usuarios</Dropdown.Item>
+                    </>
                   )}
                   <Dropdown.Divider />
                   <Dropdown.Item id="logout-btn" onClick={handleLogout} className="text-danger">
