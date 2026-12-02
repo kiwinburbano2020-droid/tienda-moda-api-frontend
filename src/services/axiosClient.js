@@ -3,9 +3,6 @@ import { useAuthStore } from '../store/useAuthStore';
 
 const axiosClient = axios.create({
   baseURL: import.meta.env.VITE_API_URL || 'https://tienda-moda-api.onrender.com/api/v1',
-  headers: {
-    'Content-Type': 'application/json',
-  },
 });
 
 axiosClient.interceptors.request.use(
@@ -13,6 +10,15 @@ axiosClient.interceptors.request.use(
     const token = useAuthStore.getState().token || localStorage.getItem('token');
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
+    }
+    if (config.data instanceof FormData) {
+      if (config.headers && typeof config.headers.delete === 'function') {
+        config.headers.delete('Content-Type');
+      } else if (config.headers) {
+        delete config.headers['Content-Type'];
+      }
+    } else if (config.headers && !config.headers['Content-Type']) {
+      config.headers['Content-Type'] = 'application/json';
     }
     return config;
   },

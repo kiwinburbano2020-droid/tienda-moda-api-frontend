@@ -17,21 +17,13 @@ export const useAuthStore = create(
 
       setAuth: (user, token) => {
         if (token) localStorage.setItem('token', token);
-        const savedAvatars = JSON.parse(localStorage.getItem('user_avatars') || '{}');
-        const avatar = user?.avatar || (user?.email ? savedAvatars[user.email] : null);
-        set({ user: user ? { ...user, avatar } : null, token, error: null });
+        set({ user: user ? { ...user, avatar: user.avatar || '' } : null, token, error: null });
       },
 
       updateUser: (partialUser) => {
         const current = get().user;
         if (!current) return;
-        const updated = { ...current, ...partialUser };
-        if (updated.email && updated.avatar) {
-          const savedAvatars = JSON.parse(localStorage.getItem('user_avatars') || '{}');
-          savedAvatars[updated.email] = updated.avatar;
-          localStorage.setItem('user_avatars', JSON.stringify(savedAvatars));
-        }
-        set({ user: updated });
+        set({ user: { ...current, ...partialUser } });
       },
 
       login: async (email, password) => {
@@ -39,11 +31,7 @@ export const useAuthStore = create(
         try {
           const { data } = await axios.post(`${API_URL}/auth/login`, { email, password });
           const token = data.token;
-          const rawUser = data.data?.user || null;
-          const savedAvatars = JSON.parse(localStorage.getItem('user_avatars') || '{}');
-          const user = rawUser
-            ? { ...rawUser, avatar: rawUser.avatar || savedAvatars[rawUser.email] || '' }
-            : null;
+          const user = data.data?.user ? { ...data.data.user, avatar: data.data.user.avatar || '' } : null;
           localStorage.setItem('token', token);
           set({ user, token, loading: false });
           return { ok: true, user };
@@ -59,11 +47,7 @@ export const useAuthStore = create(
         try {
           const { data } = await axios.post(`${API_URL}/auth/register`, { name, email, password });
           const token = data.token;
-          const rawUser = data.data?.user || null;
-          const savedAvatars = JSON.parse(localStorage.getItem('user_avatars') || '{}');
-          const user = rawUser
-            ? { ...rawUser, avatar: rawUser.avatar || savedAvatars[rawUser.email] || '' }
-            : null;
+          const user = data.data?.user ? { ...data.data.user, avatar: data.data.user.avatar || '' } : null;
           localStorage.setItem('token', token);
           set({ user, token, loading: false });
           return { ok: true, user };

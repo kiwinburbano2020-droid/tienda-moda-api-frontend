@@ -1,6 +1,6 @@
 ﻿import { useEffect, useState } from 'react';
 import { Container, Card, Form, Button, Table, Alert, Row, Col, Spinner } from 'react-bootstrap';
-import { getProducts, createProduct, deleteProduct } from '../services/shopService';
+import { getProducts, createProduct, updateProduct, deleteProduct } from '../services/shopService';
 
 const initialForm = {
   name: '',
@@ -10,11 +10,14 @@ const initialForm = {
   size: 'M',
   stock: '',
   image: '',
+  imageFile: null,
 };
 
 export default function AdminDashboard() {
   const [products, setProducts] = useState([]);
   const [form, setForm] = useState(initialForm);
+  const [editingId, setEditingId] = useState(null);
+  const [previewUrl, setPreviewUrl] = useState('');
   const [loading, setLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
@@ -37,52 +40,83 @@ export default function AdminDashboard() {
     loadProducts();
   }, []);
 
+  const resetForm = () => {
+    setForm(initialForm);
+    setEditingId(null);
+    setPreviewUrl('');
+    const fileInput = document.getElementById('product-image-file');
+    if (fileInput) fileInput.value = '';
+  };
+
   const handleChange = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
+    const { name, value } = e.target;
+    setForm((prev) => ({ ...prev, [name]: value }));
+    if (name === 'image' && !form.imageFile) {
+      setPreviewUrl(value.trim());
+    }
   };
 
   const handleImageFile = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.size > 2 * 1024 * 1024) {
-      setError('La imagen del producto no debe superar los 2 MB.');
+    if (file.size > 5 * 1024 * 1024) {
+      setError('La imagen del producto no debe superar los 5 MB.');
       return;
     }
     setError('');
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      setForm((prev) => ({ ...prev, image: reader.result }));
-    };
-    reader.readAsDataURL(file);
+    setForm((prev) => ({ ...prev, imageFile: file }));
+    setPreviewUrl(URL.createObjectURL(file));
   };
 
-  const handleCreate = async (e) => {
+  const handleEditSelect = (product) => {
+    setMessage('');
+    setError('');
+    setEditingId(product._id);
+    setForm({
+      name: product.name || '',
+      description: product.description || '',
+      price: product.price ?? '',
+      category: product.category || 'ropa',
+      size: product.size || 'M',
+      stock: product.stock ?? '',
+      image: product.image || '',
+      imageFile: null,
+    });
+    setPreviewUrl(product.image || '');
+    const fileInput = document.getElementById('product-image-file');
+    if (fileInput) fileInput.value = '';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setMessage('');
     setError('');
     setIsSubmitting(true);
     try {
-      const imgValue = form.image.trim();
-      const isHttpUrl = /^https?:\/\//i.test(imgValue);
-      const created = await createProduct({
+      const baseData = {
         name: form.name,
         description: form.description,
         price: Number(form.price),
         category: form.category,
         size: form.size,
         stock: Number(form.stock),
-        ...(isHttpUrl ? { image: imgValue } : {}),
-      });
-      if (created?._id && imgValue) {
-        const savedImages = JSON.parse(localStorage.getItem('product_images') || '{}');
-        savedImages[created._id] = imgValue;
-        localStorage.setItem('product_images', JSON.stringify(savedImages));
+        image: form.image.trim(),
+        imageFile: form.imageFile,
+      };
+
+      if (editingId) {
+        await updateProduct(editingId, baseData);
+        setMessage('Producto e imagen actualizados correctamente en Cloudinary');
+      } else {
+        await createProduct(baseData);
+        setMessage('Producto creado correctamente');
       }
-      setForm(initialForm);
-      setMessage('Producto creado correctamente');
+
+      resetForm();
       await loadProducts();
     } catch (err) {
-      setError(err.response?.data?.message || 'Error al crear producto');
+      setError(err.response?.data?.message || 'Error al guardar producto');
     } finally {
       setIsSubmitting(false);
     }
@@ -94,6 +128,7 @@ export default function AdminDashboard() {
     setDeletingId(id);
     try {
       await deleteProduct(id);
+      if (editingId === id) resetForm();
       setMessage('Producto eliminado');
       await loadProducts();
     } catch (err) {
@@ -112,8 +147,17 @@ export default function AdminDashboard() {
       {error && <Alert variant="danger">{error}</Alert>}
 
       <Card className="surface-card p-4 mb-4">
-        <h5 className="serif-title fs-4 mb-3">Nuevo Producto</h5>
-        <Form onSubmit={handleCreate}>
+        <div className="d-flex justify-content-between align-items-center mb-3">
+          <h5 className="serif-title fs-4 mb-0">
+            {editingId ? 'Editar Producto' : 'Nuevo Producto'}
+          </h5>
+          {editingId && (
+            <Button variant="outline-secondary" size="sm" className="rounded-0" onClick={resetForm}>
+              Cancelar edición
+            </Button>
+          )}
+        </div>
+        <Form onSubmit={handleSubmit}>
           <Row className="g-3">
             <Col md={4}>
               <Form.Label htmlFor="product-name">Nombre</Form.Label>
@@ -141,10 +185,10 @@ export default function AdminDashboard() {
             </Col>
             <Col md={4}>
               <Form.Label htmlFor="product-image">URL de Imagen (opcional)</Form.Label>
-              <Form.Control id="product-image" name="image" value={form.image} onChange={handleChange} placeholder="https://images.unsplash.com/..." />
+              <Form.Control id="product-image" name="image" value={form.image} onChange={handleChange} placeholder="https://res.cloudinary.com/..." />
             </Col>
             <Col md={4}>
-              <Form.Label htmlFor="product-image-file">O subir imagen desde PC</Form.Label>
+              <Form.Label htmlFor="product-image-file">Subir imagen a Cloudinary (PC)</Form.Label>
               <Form.Control id="product-image-file" type="file" accept="image/*" onChange={handleImageFile} />
             </Col>
             <Col md={4}>
@@ -152,13 +196,13 @@ export default function AdminDashboard() {
               <Form.Control id="product-description" name="description" value={form.description} onChange={handleChange} placeholder="Material, color y detalles" />
             </Col>
           </Row>
-          {form.image && (
+          {previewUrl && (
             <div className="mt-3">
-              <img src={form.image} alt="Vista previa" style={{ width: '80px', height: '80px', objectFit: 'cover', border: '1px solid #e4e4e7' }} />
+              <img src={previewUrl} alt="Vista previa" style={{ width: '80px', height: '80px', objectFit: 'cover', border: '1px solid #e4e4e7' }} />
             </div>
           )}
           <Button id="product-submit" type="submit" className="btn-editorial mt-3" disabled={isSubmitting}>
-            {isSubmitting ? 'Guardando...' : 'Guardar Producto'}
+            {isSubmitting ? 'Guardando...' : editingId ? 'Actualizar Producto' : 'Guardar Producto'}
           </Button>
         </Form>
       </Card>
@@ -173,6 +217,7 @@ export default function AdminDashboard() {
           <Table hover responsive className="mb-0 align-middle">
             <thead>
               <tr>
+                <th>Imagen</th>
                 <th>Nombre</th>
                 <th>Categoría</th>
                 <th>Talla</th>
@@ -184,12 +229,31 @@ export default function AdminDashboard() {
             <tbody>
               {products.map((p) => (
                 <tr key={p._id}>
+                  <td>
+                    {p.image ? (
+                      <img
+                        src={p.image}
+                        alt={p.name}
+                        style={{ width: '44px', height: '44px', objectFit: 'cover', border: '1px solid #e4e4e7' }}
+                      />
+                    ) : (
+                      <span className="text-secondary small">Sin foto</span>
+                    )}
+                  </td>
                   <td>{p.name}</td>
                   <td className="text-capitalize">{p.category}</td>
                   <td>{p.size}</td>
                   <td>${Number(p.price).toLocaleString()}</td>
                   <td>{p.stock}</td>
-                  <td>
+                  <td className="d-flex gap-2">
+                    <Button
+                      variant="outline-dark"
+                      size="sm"
+                      className="rounded-0"
+                      onClick={() => handleEditSelect(p)}
+                    >
+                      Editar
+                    </Button>
                     <Button
                       variant="outline-danger"
                       size="sm"

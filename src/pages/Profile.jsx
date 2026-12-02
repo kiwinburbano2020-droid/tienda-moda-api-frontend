@@ -1,11 +1,14 @@
 ﻿import { useState } from 'react';
 import { Container, Card, Form, Button, Alert, Badge } from 'react-bootstrap';
 import { useAuthStore, DEFAULT_AVATAR } from '../store/useAuthStore';
+import { updateUserProfile } from '../services/shopService';
 
 export default function Profile() {
   const { user, updateUser } = useAuthStore();
   const [name, setName] = useState(user?.name || '');
+  const [avatarFile, setAvatarFile] = useState(null);
   const [preview, setPreview] = useState(user?.avatar || DEFAULT_AVATAR);
+  const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
@@ -14,22 +17,39 @@ export default function Profile() {
   const handleFileChange = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.size > 2 * 1024 * 1024) {
-      setError('La imagen no debe superar los 2 MB.');
+    if (file.size > 3 * 1024 * 1024) {
+      setError('La imagen no debe superar los 3 MB.');
       return;
     }
     setError('');
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      setPreview(reader.result);
-    };
-    reader.readAsDataURL(file);
+    setAvatarFile(file);
+    setPreview(URL.createObjectURL(file));
   };
 
-  const handleSave = (e) => {
+  const handleSave = async (e) => {
     e.preventDefault();
-    updateUser({ name: name.trim() || user.name, avatar: preview });
-    setMessage('Perfil y foto actualizados correctamente.');
+    setSaving(true);
+    setMessage('');
+    setError('');
+    try {
+      const updatedUser = await updateUserProfile({
+        name: name.trim() || user.name,
+        avatarFile,
+      });
+      updateUser({
+        name: updatedUser?.name || name.trim() || user.name,
+        avatar: updatedUser?.avatar || user.avatar || '',
+      });
+      if (updatedUser?.avatar) {
+        setPreview(updatedUser.avatar);
+      }
+      setAvatarFile(null);
+      setMessage('Perfil y foto guardados en Cloudinary correctamente.');
+    } catch (err) {
+      setError(err.response?.data?.message || 'Error al actualizar el perfil');
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -74,8 +94,8 @@ export default function Profile() {
             />
           </Form.Group>
 
-          <Button id="profile-submit" type="submit" className="btn-editorial w-100">
-            Guardar cambios
+          <Button id="profile-submit" type="submit" className="btn-editorial w-100" disabled={saving}>
+            {saving ? 'Guardando...' : 'Guardar cambios'}
           </Button>
         </Form>
       </Card>

@@ -1,4 +1,4 @@
-﻿import { render, screen, waitFor } from '@testing-library/react';
+﻿import { render, screen, waitFor, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import Login from '../pages/Login';
@@ -8,11 +8,15 @@ describe('Login', () => {
   const originalLogin = useAuthStore.getState().login;
 
   beforeEach(() => {
-    useAuthStore.setState({ user: null, token: null, loading: false, error: null });
+    act(() => {
+      useAuthStore.setState({ user: null, token: null, loading: false, error: null });
+    });
   });
 
   afterEach(() => {
-    useAuthStore.setState({ login: originalLogin });
+    act(() => {
+      useAuthStore.setState({ login: originalLogin });
+    });
   });
 
   test('inicia sesión exitosamente y navega según el rol', async () => {
@@ -20,7 +24,9 @@ describe('Login', () => {
       ok: true,
       user: { name: 'Admin', email: 'admin1@tiendamoda.com', role: 'admin' },
     }));
-    useAuthStore.setState({ login: mockLogin });
+    act(() => {
+      useAuthStore.setState({ login: mockLogin });
+    });
 
     render(
       <MemoryRouter initialEntries={['/login']}>
@@ -46,7 +52,9 @@ describe('Login', () => {
       useAuthStore.setState({ error: 'Credenciales inválidas' });
       return { ok: false, message: 'Credenciales inválidas' };
     });
-    useAuthStore.setState({ login: mockLogin });
+    act(() => {
+      useAuthStore.setState({ login: mockLogin });
+    });
 
     render(
       <MemoryRouter initialEntries={['/login']}>
