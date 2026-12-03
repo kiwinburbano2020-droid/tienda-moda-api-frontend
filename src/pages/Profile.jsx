@@ -1,7 +1,7 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import { Container, Card, Form, Button, Alert, Badge } from 'react-bootstrap';
 import { useAuthStore, DEFAULT_AVATAR } from '../store/useAuthStore';
-import { updateUserProfile } from '../services/shopService';
+import { updateUserProfile, changePassword } from '../services/shopService';
 
 export default function Profile() {
   const { user, updateUser } = useAuthStore();
@@ -11,6 +11,13 @@ export default function Profile() {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [changingPass, setChangingPass] = useState(false);
+  const [passMessage, setPassMessage] = useState('');
+  const [passError, setPassError] = useState('');
 
   if (!user) return null;
 
@@ -49,6 +56,34 @@ export default function Profile() {
       setError(err.response?.data?.message || 'Error al actualizar el perfil');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handlePasswordChange = async (e) => {
+    e.preventDefault();
+    setPassMessage('');
+    setPassError('');
+
+    if (newPassword.length < 6) {
+      setPassError('La nueva contraseña debe tener al menos 6 caracteres.');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPassError('La nueva contraseña y su confirmación no coinciden.');
+      return;
+    }
+
+    setChangingPass(true);
+    try {
+      await changePassword({ currentPassword, newPassword });
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setPassMessage('Contraseña actualizada correctamente.');
+    } catch (err) {
+      setPassError(err.response?.data?.message || 'No se pudo actualizar la contraseña');
+    } finally {
+      setChangingPass(false);
     }
   };
 
@@ -96,6 +131,51 @@ export default function Profile() {
 
           <Button id="profile-submit" type="submit" className="btn-editorial w-100" disabled={saving}>
             {saving ? 'Guardando...' : 'Guardar cambios'}
+          </Button>
+        </Form>
+
+        <hr className="my-4" />
+
+        <h5 className="serif-title fs-5 mb-3">Cambiar contraseña</h5>
+        {passMessage && <Alert variant="success">{passMessage}</Alert>}
+        {passError && <Alert variant="danger">{passError}</Alert>}
+
+        <Form onSubmit={handlePasswordChange}>
+          <Form.Group className="mb-3">
+            <Form.Label htmlFor="current-password">Contraseña actual</Form.Label>
+            <Form.Control
+              id="current-password"
+              type="password"
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
+              required
+            />
+          </Form.Group>
+
+          <Form.Group className="mb-3">
+            <Form.Label htmlFor="new-password">Nueva contraseña</Form.Label>
+            <Form.Control
+              id="new-password"
+              type="password"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              required
+            />
+          </Form.Group>
+
+          <Form.Group className="mb-4">
+            <Form.Label htmlFor="confirm-password">Confirmar nueva contraseña</Form.Label>
+            <Form.Control
+              id="confirm-password"
+              type="password"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              required
+            />
+          </Form.Group>
+
+          <Button id="password-submit" type="submit" variant="outline-dark" className="rounded-0 w-100" disabled={changingPass}>
+            {changingPass ? 'Actualizando contraseña...' : 'Actualizar contraseña'}
           </Button>
         </Form>
       </Card>

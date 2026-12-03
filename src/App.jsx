@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import AppNavbar from './components/AppNavbar';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -17,14 +17,33 @@ export default function App() {
 
   const addToCart = (product) => {
     setCart((prev) => {
+      const maxStock = Number(product.stock);
+      const hasStockLimit = Number.isFinite(maxStock) && maxStock > 0;
       const existing = prev.find((item) => item._id === product._id);
       if (existing) {
+        const nextQty = hasStockLimit ? Math.min(existing.quantity + 1, maxStock) : existing.quantity + 1;
         return prev.map((item) =>
-          item._id === product._id ? { ...item, quantity: item.quantity + 1 } : item
+          item._id === product._id ? { ...item, quantity: nextQty } : item
         );
       }
       return [...prev, { ...product, quantity: 1 }];
     });
+  };
+
+  const updateCartQuantity = (id, nextQuantity) => {
+    const qty = Number(nextQuantity);
+    if (!Number.isFinite(qty) || qty <= 0) {
+      setCart((prev) => prev.filter((item) => item._id !== id));
+      return;
+    }
+    setCart((prev) =>
+      prev.map((item) => {
+        if (item._id !== id) return item;
+        const maxStock = Number(item.stock);
+        const clampedQty = Number.isFinite(maxStock) && maxStock > 0 ? Math.min(qty, maxStock) : qty;
+        return { ...item, quantity: clampedQty };
+      })
+    );
   };
 
   const removeFromCart = (id) => {
@@ -77,6 +96,7 @@ export default function App() {
           element={
             <Orders
               cart={cart}
+              updateCartQuantity={updateCartQuantity}
               removeFromCart={removeFromCart}
               clearCart={clearCart}
             />

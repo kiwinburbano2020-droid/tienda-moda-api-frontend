@@ -1,4 +1,4 @@
-﻿import axiosClient from './axiosClient';
+import axiosClient from './axiosClient';
 
 const toProductPayload = (productData) => {
   if (productData instanceof FormData) return productData;
@@ -56,4 +56,12 @@ export const updateUserProfile = async ({ name, avatarFile }) => {
   if (avatarFile instanceof File) fd.append('avatar', avatarFile);
   const { data } = await axiosClient.put('/auth/profile', fd);
   return data.data?.user;
+};
+
+export const changePassword = async ({ currentPassword, newPassword }) => {
+  const { data } = await axiosClient.put('/auth/password', {
+    currentPassword,
+    newPassword,
+  });
+  return data;
 };

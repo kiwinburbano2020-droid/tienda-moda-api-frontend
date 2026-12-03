@@ -1,11 +1,11 @@
-﻿import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Container, Card, Table, Button, Alert, Spinner } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
 import { createOrder, getOrders } from '../services/shopService';
 import { useAuthStore } from '../store/useAuthStore';
 import OrderHistory from '../components/OrderHistory';
 
-export default function Orders({ cart, removeFromCart, clearCart }) {
+export default function Orders({ cart, updateCartQuantity, removeFromCart, clearCart }) {
   const { user } = useAuthStore();
   const [orders, setOrders] = useState([]);
   const [loadingOrders, setLoadingOrders] = useState(false);
@@ -88,25 +88,52 @@ export default function Orders({ cart, removeFromCart, clearCart }) {
                 </tr>
               </thead>
               <tbody>
-                {cart.map((item) => (
-                  <tr key={item._id}>
-                    <td>{item.name}</td>
-                    <td>{item.size || 'Única'}</td>
-                    <td>${Number(item.price).toLocaleString()}</td>
-                    <td>{item.quantity}</td>
-                    <td>${(Number(item.price) * Number(item.quantity)).toLocaleString()}</td>
-                    <td>
-                      <Button
-                        size="sm"
-                        variant="outline-danger"
-                        className="rounded-0"
-                        onClick={() => removeFromCart(item._id)}
-                      >
-                        Quitar
-                      </Button>
-                    </td>
-                  </tr>
-                ))}
+                {cart.map((item) => {
+                  const maxStock = Number(item.stock);
+                  const reachedMax = Number.isFinite(maxStock) && maxStock > 0 && item.quantity >= maxStock;
+                  return (
+                    <tr key={item._id}>
+                      <td>{item.name}</td>
+                      <td>{item.size || 'Única'}</td>
+                      <td>${Number(item.price).toLocaleString()}</td>
+                      <td>
+                        <div className="d-inline-flex align-items-center gap-2">
+                          <Button
+                            size="sm"
+                            variant="outline-dark"
+                            className="rounded-0 px-2 py-0"
+                            aria-label={`Disminuir cantidad de ${item.name}`}
+                            onClick={() => updateCartQuantity(item._id, item.quantity - 1)}
+                          >
+                            -
+                          </Button>
+                          <span className="fw-semibold">{item.quantity}</span>
+                          <Button
+                            size="sm"
+                            variant="outline-dark"
+                            className="rounded-0 px-2 py-0"
+                            aria-label={`Aumentar cantidad de ${item.name}`}
+                            disabled={reachedMax}
+                            onClick={() => updateCartQuantity(item._id, item.quantity + 1)}
+                          >
+                            +
+                          </Button>
+                        </div>
+                      </td>
+                      <td>${(Number(item.price) * Number(item.quantity)).toLocaleString()}</td>
+                      <td>
+                        <Button
+                          size="sm"
+                          variant="outline-danger"
+                          className="rounded-0"
+                          onClick={() => removeFromCart(item._id)}
+                        >
+                          Quitar
+                        </Button>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </Table>
             <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 pt-2">
