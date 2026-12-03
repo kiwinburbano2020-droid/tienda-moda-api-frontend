@@ -50,6 +50,16 @@ export const getOrders = async () => {
   return data.data?.orders || [];
 };
 
+export const getAllOrders = async () => {
+  const { data } = await axiosClient.get('/orders/admin/all');
+  return data.data?.orders || [];
+};
+
+export const updateOrderStatus = async (orderId, status) => {
+  const { data } = await axiosClient.patch(`/orders/${orderId}/status`, { status });
+  return data.data?.order;
+};
+
 export const updateUserProfile = async ({ name, avatarFile }) => {
   const fd = new FormData();
   if (typeof name === 'string') fd.append('name', name);

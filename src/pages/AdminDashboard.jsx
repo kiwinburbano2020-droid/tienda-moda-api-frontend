@@ -1,8 +1,9 @@
-﻿import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Container, Card, Form, Button, Table, Alert, Row, Col, Spinner } from 'react-bootstrap';
 import { getProducts, createProduct, updateProduct, deleteProduct } from '../services/shopService';
 import InventorySummary from '../components/InventorySummary';
 import UserManagement from '../components/UserManagement';
+import AdminOrdersManager from '../components/AdminOrdersManager';
 
 const initialForm = {
   name: '',
@@ -157,6 +158,8 @@ export default function AdminDashboard() {
         failed={summaryFailed}
         onRefresh={loadProducts}
       />
+
+      <AdminOrdersManager />
 
       <UserManagement />
 
