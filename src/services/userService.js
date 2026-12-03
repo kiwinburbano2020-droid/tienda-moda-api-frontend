@@ -5,12 +5,12 @@ export const getUsers = async () => {
   return data.data?.users || [];
 };
 
-export const updateUserById = async (id, payload) => {
+export const updateUser = async (id, payload) => {
   const { data } = await axiosClient.patch(`/users/${id}`, payload);
   return data.data?.user;
 };
 
-export const updateUserRole = async (id, role) => {
+export const changeUserRole = async (id, role) => {
   const { data } = await axiosClient.patch(`/users/${id}/role`, { role });
   return data.data?.user;
 };
