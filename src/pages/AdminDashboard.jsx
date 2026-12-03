@@ -1,6 +1,8 @@
 ﻿import { useEffect, useState } from 'react';
 import { Container, Card, Form, Button, Table, Alert, Row, Col, Spinner } from 'react-bootstrap';
 import { getProducts, createProduct, updateProduct, deleteProduct } from '../services/shopService';
+import InventorySummary from '../components/InventorySummary';
+import UserManagement from '../components/UserManagement';
 
 const initialForm = {
   name: '',
@@ -19,6 +21,7 @@ export default function AdminDashboard() {
   const [editingId, setEditingId] = useState(null);
   const [previewUrl, setPreviewUrl] = useState('');
   const [loading, setLoading] = useState(true);
+  const [summaryFailed, setSummaryFailed] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
   const [message, setMessage] = useState('');
@@ -27,9 +30,11 @@ export default function AdminDashboard() {
   const loadProducts = async () => {
     try {
       setLoading(true);
+      setSummaryFailed(false);
       const list = await getProducts();
       setProducts(list);
     } catch (err) {
+      setSummaryFailed(true);
       setError(err.response?.data?.message || 'Error al cargar productos');
     } finally {
       setLoading(false);
@@ -145,6 +150,15 @@ export default function AdminDashboard() {
 
       {message && <Alert variant="success">{message}</Alert>}
       {error && <Alert variant="danger">{error}</Alert>}
+
+      <InventorySummary
+        products={products}
+        loading={loading}
+        failed={summaryFailed}
+        onRefresh={loadProducts}
+      />
+
+      <UserManagement />
 
       <Card className="surface-card p-4 mb-4">
         <div className="d-flex justify-content-between align-items-center mb-3">

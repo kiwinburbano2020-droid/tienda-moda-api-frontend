@@ -1,47 +1,59 @@
 ﻿import { useEffect, useState } from 'react';
-import { Container, Card, Table, Button, Alert } from 'react-bootstrap';
+import { Container, Card, Table, Button, Alert, Spinner } from 'react-bootstrap';
+import { Link } from 'react-router-dom';
 import { createOrder, getOrders } from '../services/shopService';
 import { useAuthStore } from '../store/useAuthStore';
-import { Link } from 'react-router-dom';
+import OrderHistory from '../components/OrderHistory';
 
 export default function Orders({ cart, removeFromCart, clearCart }) {
-  const { token } = useAuthStore();
+  const { user } = useAuthStore();
   const [orders, setOrders] = useState([]);
+  const [loadingOrders, setLoadingOrders] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
-  const fetchOrders = async () => {
-    if (!token) return;
+  const loadOrders = async () => {
+    if (!user) return;
     try {
+      setLoadingOrders(true);
+      setError('');
       const list = await getOrders();
       setOrders(list);
     } catch (err) {
-      setError(err.response?.data?.message || 'Error al cargar órdenes');
+      setError(err.response?.data?.message || 'No se pudieron cargar las órdenes');
+    } finally {
+      setLoadingOrders(false);
     }
   };
 
   useEffect(() => {
-    fetchOrders();
-  }, [token]);
+    loadOrders();
+  }, [user]);
 
-  const totalCart = cart.reduce((acc, item) => acc + item.price * item.quantity, 0);
+  const total = cart.reduce((sum, item) => sum + Number(item.price) * Number(item.quantity), 0);
 
   const handleCheckout = async () => {
+    if (!user) {
+      setError('Debes iniciar sesión para confirmar tu orden.');
+      return;
+    }
+    if (cart.length === 0) return;
+
+    setSubmitting(true);
     setMessage('');
     setError('');
-    setSubmitting(true);
     try {
-      const payload = cart.map((item) => ({
+      const payloadItems = cart.map((item) => ({
         product: item._id,
         quantity: item.quantity,
       }));
-      await createOrder(payload);
+      await createOrder(payloadItems);
       clearCart();
-      setMessage('¡Orden creada con éxito y stock actualizado!');
-      await fetchOrders();
+      setMessage('¡Orden creada con éxito!');
+      await loadOrders();
     } catch (err) {
-      setError(err.response?.data?.message || 'No se pudo completar la orden');
+      setError(err.response?.data?.message || 'Error al procesar la orden');
     } finally {
       setSubmitting(false);
     }
@@ -49,22 +61,28 @@ export default function Orders({ cart, removeFromCart, clearCart }) {
 
   return (
     <Container className="py-4 pb-5">
-      <h2 className="serif-title mb-4" style={{ fontSize: '2rem' }}>Bolsa y Mis Órdenes</h2>
+      <h2 className="serif-title mb-1" style={{ fontSize: '2rem' }}>Bolsa de Compras y Órdenes</h2>
+      <p className="text-secondary small mb-4">Revisa tus artículos seleccionados y tu historial</p>
+
       {message && <Alert variant="success">{message}</Alert>}
       {error && <Alert variant="danger">{error}</Alert>}
 
       <Card className="surface-card p-4 mb-4">
-        <h5 className="serif-title fs-4 mb-3">Bolsa actual</h5>
+        <h5 className="serif-title fs-4 mb-3">Bolsa actual ({cart.length})</h5>
         {cart.length === 0 ? (
-          <p className="text-secondary mb-0">Tu bolsa está vacía.</p>
+          <div className="text-secondary">
+            <p className="mb-2">Tu bolsa está vacía.</p>
+            <Link to="/" className="btn btn-sm btn-dark rounded-0">Explorar catálogo</Link>
+          </div>
         ) : (
           <>
-            <Table hover responsive className="mt-2 align-middle">
+            <Table responsive hover className="align-middle">
               <thead>
                 <tr>
                   <th>Producto</th>
+                  <th>Talla</th>
+                  <th>Precio</th>
                   <th>Cantidad</th>
-                  <th>Precio unitario</th>
                   <th>Subtotal</th>
                   <th>Acción</th>
                 </tr>
@@ -73,13 +91,14 @@ export default function Orders({ cart, removeFromCart, clearCart }) {
                 {cart.map((item) => (
                   <tr key={item._id}>
                     <td>{item.name}</td>
-                    <td>{item.quantity}</td>
+                    <td>{item.size || 'Única'}</td>
                     <td>${Number(item.price).toLocaleString()}</td>
-                    <td>${Number(item.price * item.quantity).toLocaleString()}</td>
+                    <td>{item.quantity}</td>
+                    <td>${(Number(item.price) * Number(item.quantity)).toLocaleString()}</td>
                     <td>
                       <Button
-                        variant="outline-danger"
                         size="sm"
+                        variant="outline-danger"
                         className="rounded-0"
                         onClick={() => removeFromCart(item._id)}
                       >
@@ -90,48 +109,37 @@ export default function Orders({ cart, removeFromCart, clearCart }) {
                 ))}
               </tbody>
             </Table>
-            <div className="d-flex justify-content-between align-items-center">
-              <h5 className="mb-0">Total: ${Number(totalCart).toLocaleString()}</h5>
-              {token ? (
-                <Button id="checkout-submit" className="btn-editorial" onClick={handleCheckout} disabled={submitting}>
-                  {submitting ? 'Procesando...' : 'Confirmar Orden'}
-                </Button>
-              ) : (
-                <Button as={Link} to="/login" className="btn-editorial">
-                  Inicia sesión para ordenar
-                </Button>
-              )}
+            <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 pt-2">
+              <div className="fs-5 fw-semibold">Total: ${total.toLocaleString()}</div>
+              <Button
+                className="btn-editorial"
+                disabled={submitting}
+                onClick={handleCheckout}
+              >
+                {submitting ? 'Procesando...' : 'Confirmar orden'}
+              </Button>
             </div>
           </>
         )}
       </Card>
 
-      {token && (
+      {!user ? (
         <Card className="surface-card p-4">
-          <h5 className="serif-title fs-4 mb-3">Historial de Órdenes</h5>
-          {orders.length === 0 ? (
-            <p className="text-secondary mb-0">Aún no has realizado órdenes.</p>
-          ) : (
-            <Table hover responsive className="mt-2 align-middle mb-0">
-              <thead>
-                <tr>
-                  <th>ID Orden</th>
-                  <th>Estado</th>
-                  <th>Total</th>
-                </tr>
-              </thead>
-              <tbody>
-                {orders.map((order) => (
-                  <tr key={order._id}>
-                    <td>{order._id}</td>
-                    <td className="text-capitalize">{order.status || 'pendiente'}</td>
-                    <td>${Number(order.total).toLocaleString()}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </Table>
-          )}
+          <p className="mb-0 text-secondary">
+            Inicia sesión para ver tu historial de órdenes. <Link to="/login">Ir a login</Link>
+          </p>
         </Card>
+      ) : loadingOrders && orders.length === 0 ? (
+        <div className="text-center py-4">
+          <Spinner animation="border" variant="dark" />
+        </div>
+      ) : (
+        <OrderHistory
+          orders={orders}
+          refresh={loadOrders}
+          loading={loadingOrders}
+          error={error}
+        />
       )}
     </Container>
   );
