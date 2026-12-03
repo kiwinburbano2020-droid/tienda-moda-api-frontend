@@ -14,3 +14,6 @@ export const changeUserRole = async (id, role) => {
   const { data } = await axiosClient.patch(`/users/${id}/role`, { role });
   return data.data?.user;
 };
+
+export const updateUserById = updateUser;
+export const updateUserRole = changeUserRole;
