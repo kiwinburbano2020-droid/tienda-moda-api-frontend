@@ -16,6 +16,7 @@ export class AdminDashboardPage extends BasePage {
 
   async open() {
     await this.navigate('/admin/products');
+    await this.waitForVisible(this.nameInput);
   }
 
   async createProduct({
@@ -38,5 +39,37 @@ export class AdminDashboardPage extends BasePage {
     }
     await this.typeText(this.descriptionInput, description);
     await this.clickElement(this.submitButton);
+  }
+
+  async verifyInventorySummaryVisible() {
+    await this.waitForVisible(By.xpath("//*[contains(text(), 'Resumen de inventario')]"));
+    const text = await this.bodyText();
+    return text.includes('Total de productos') && text.includes('Unidades en inventario');
+  }
+
+  async openAndVerifyUserManagement() {
+    const btn = await this.waitForVisible(
+      By.xpath("//button[contains(text(), 'Administrar usuarios')]")
+    );
+    await btn.click();
+    await this.waitForVisible(By.xpath("//*[contains(text(), 'Gestión de usuarios y roles')]"));
+    const searchInput = await this.waitForVisible(By.css('input[aria-label="Buscar usuarios"]'));
+    await searchInput.clear();
+    await searchInput.sendKeys('faviangrisale@gmail.com');
+    await this.driver.wait(async () => {
+      const t = await this.bodyText();
+      return t.includes('faviangrisale@gmail.com');
+    }, 10000);
+    return true;
+  }
+
+  async deleteProductByName(name) {
+    const row = await this.waitForVisible(By.xpath(`//tr[contains(., "${name}")]`));
+    const deleteBtn = await row.findElement(By.xpath(".//button[contains(text(), 'Eliminar')]"));
+    await deleteBtn.click();
+    await this.driver.wait(async () => {
+      const t = await this.bodyText();
+      return !t.includes(name);
+    }, 15000);
   }
 }
